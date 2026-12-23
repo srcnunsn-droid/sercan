@@ -121,18 +121,18 @@ if(SHOT===3){
    float sm=smoothstep(.45,.72,fbm(d*3.4+vec3(t*.05)))*smoothstep(.6,0.,ex); col=mix(col,vec3(.055,.04,.035)*(max(dot(N,sun),0.)*2.2+.03),sm*.75);
   }else{ float dd=vI.x; vec3 X0=normalize(cross(dFdx(vW),dFdy(vW))); if(dot(X0,V)<0.)X0=-X0; vec3 c0=normalize(vC),tg=normalize(d-c0*dot(d,c0)+1e-4); vec3 nz=vec3(fbm(vP*9.),fbm(vP*9.+13.),fbm(vP*9.+29.))-.48; vec3 X=normalize(vM*normalize(tg*(1.-dd*.8)-c0*dd*1.1+nz*3.2)+X0*.35); float strata=vn(vec3(dd*26.+n*6.,0.,3.));
    vec3 b=mix(vec3(.035,.025,.02),vec3(.17,.105,.075),strata*n2*1.7); vec3 cw=normalize(-vW); col=b*(max(dot(X,sun),0.)*1.7+.02)+b*vec3(1.,.4,.12)*max(dot(X,cw),0.)*9./(1.+ex*.35);
-   float ht=smoothstep(.10,.95,dd+(n2-.5)*.55)*exp(-ex*.09); col+=fire(ht*1.25*(.35+n2*1.1)); col+=fire(1.1*(.5+n2))*smoothstep(1.6,0.,ex); }
+   float ht=smoothstep(.10,.95,dd+(n2-.5)*.55)*exp(-ex*.09); col+=fire(ht*1.25*(.35+n2*1.1)); col+=fire(1.1*(.5+n2))*smoothstep(1.6,0.,ex); if(ex<.004)discard; }
   ${END}}`,{side:THREE.DoubleSide},MOVE+`attribute vec3 ctr;attribute vec2 inf;attribute vec4 rdm;varying vec3 vP,vW,vC;varying vec2 vI;varying mat3 vM;uniform vec3 hit;
   void main(){vP=position;vC=ctr;vI=inf;vec3 pv=ctr*.74;float sp=.55+.9*rdm.w+.65*max(dot(ctr,hit),0.);vM=rot(rdm.xyz+.01,ex*.16*(rdm.w-.35)*1.7);vec3 w=(vM*(position-pv)+pv)*${R}.+normalize(ctr+rdm.xyz*.16)*ex*sp*1.15;vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`));
  // çekirdek
- add(new THREE.IcosahedronGeometry(1,40),mk(VAR+`uniform float ex;void main(){vec3 V=normalize(cameraPosition-vW);float f=max(dot(normalize(vP),V),0.);float n=fbm(vP*3.5+t*.25);vec3 col=fire((.55+n*1.1)*(.45+.75*f)*mix(1.35,.95,smoothstep(0.,12.,ex)))*1.2;float al=1.;${END}}`,{},
+ add(new THREE.IcosahedronGeometry(1,40),mk(VAR+`uniform float ex;void main(){if(ex<.004)discard;vec3 V=normalize(cameraPosition-vW);float f=max(dot(normalize(vP),V),0.);float n=fbm(vP*3.5+t*.25);vec3 col=fire((.55+n*1.1)*(.45+.75*f)*mix(1.35,.95,smoothstep(0.,12.,ex)))*1.2;float al=1.;${END}}`,{},
   LIB+`varying vec3 vP,vN,vW;void main(){vP=position;vN=position;vec3 w=position*4.3*(.82+.36*fbm(position*2.6+t*.12));vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`));
  // çekirdek parıltısı (billboard)
  const glow=add(new THREE.PlaneGeometry(2,2),mk(`varying vec2 q;uniform float ex;void main(){float r=length(q);float k=smoothstep(0.,1.2,ex)*exp(-ex*.055);vec3 col=vec3(1.,.36,.10)*(pow(max(1.-r,0.),3.)*.42)*k+vec3(1.,.7,.4)*exp(-r*r*30.)*k*.35;float al=1.;${END}}`,{...ADD,depthTest:false},`varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position*30.,1.);}`));
  // enkaz tanecikleri
  {const n=42000,v=new Float32Array(n*3),q=new Float32Array(n*2);for(let i=0;i<n;i++){const d=new THREE.Vector3(rn(),rn(),rn()).normalize();const c=.6+.8*fb(d.x*4+9,d.y*4,d.z*4);d.multiplyScalar((.5+2.6*Math.pow(rnd(),1.8))*c);v.set([d.x,d.y,d.z],i*3);q.set([rnd(),rnd()],i*2)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(v,3));g.setAttribute('q',new THREE.BufferAttribute(q,2));
- const p=new THREE.Points(g,mk(`varying float vA,vQ,vL;void main(){float r=length(gl_PointCoord-.5)*2.;vec3 col=mix(vec3(.20,.15,.12)*vL,fire(vA*(.5+vQ*.8)),step(.12,vQ));float al=smoothstep(1.,.5,r)*step(.001,vA);${END}}`,{transparent:true,depthWrite:false},
+ const p=new THREE.Points(g,mk(`varying float vA,vQ,vL;void main(){float r=length(gl_PointCoord-.5)*2.;vec3 col=mix(vec3(.20,.15,.12)*vL,fire(vA*(.5+vQ*.8)),1.);float al=smoothstep(1.,.5,r)*step(.001,vA);${END}}`,ADD,
  `uniform float ex,t;uniform vec3 sun;attribute vec2 q;varying float vA,vQ,vL;void main(){vec3 w=normalize(position)*(6.+3.6*q.x)+position*ex*1.35;vA=ex>.02?exp(-ex*.075)*1.2:0.;vQ=q.y;vL=.6;vec4 m=viewMatrix*vec4(w,1.);gl_Position=ex>.02?projectionMatrix*m:vec4(9.,9.,9.,1.);gl_PointSize=(.03+.13*pow(q.x*q.y,3.))*${H}./-m.z*3.2;}`));p.frustumCulled=false;scene.add(p);}
  const atm=ex=>ex; atmosphere(`col=(col*vec3(.8,.35,.2)*.8+vec3(1.,.25,.05)*a*.35*smoothstep(0.,1.5,t))*(1.-smoothstep(1.7,2.3,t));`);
  const cd=ll(-14,14), side=cd.clone().cross(new THREE.Vector3(0,0,1)).normalize(), up=side.clone().cross(cd).normalize();
