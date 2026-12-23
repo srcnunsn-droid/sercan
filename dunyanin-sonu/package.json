@@ -1,0 +1,3 @@
+{ "name": "dunyanin-sonu", "private": true, "type": "module",
+  "scripts": { "preview": "node threejs/render.js --serve" },
+  "dependencies": { "three": "^0.188.0" } }
